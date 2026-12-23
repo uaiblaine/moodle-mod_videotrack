@@ -30,6 +30,15 @@ use mod_videotrack\hook\video_sources;
  */
 final class registry {
     /**
+     * Whether any plugin provides a video source.
+     *
+     * @return bool
+     */
+    public static function has_sources(): bool {
+        return self::sources() !== [];
+    }
+
+    /**
      * The AMD module that plays a video URL instead of the activity's own player.
      *
      * @param string $url Sanitized video URL, or an empty string for an uploaded video.

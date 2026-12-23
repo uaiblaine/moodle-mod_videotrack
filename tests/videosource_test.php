@@ -16,6 +16,7 @@
 
 namespace mod_videotrack;
 
+use mod_videotrack\external\resolve_heygen_metadata;
 use mod_videotrack\hook\video_sources;
 use mod_videotrack\local\videosource\registry;
 use mod_videotrack\local\videosource\source;
@@ -298,6 +299,25 @@ final class videosource_test extends \advanced_testcase {
         $this->assertArrayNotHasKey('manualtime_group', $form->validation($data, []));
         $this->provide(new video_source_fixture(['duration' => 0]));
         $this->assertArrayHasKey('manualtime_group', $form->validation($data, []));
+    }
+
+    /**
+     * The form's page learns the duration from the server only where a plugin provides a source.
+     */
+    public function test_the_form_page_is_told_the_duration_of_the_source(): void {
+        $this->setAdminUser();
+        $_POST['sesskey'] = sesskey();
+        $this->provide(new video_source_fixture());
+        $this->assertTrue(registry::has_sources());
+        $activity = $this->add_activity();
+        $ask = static function (string $url) use ($activity): array {
+            return resolve_heygen_metadata::execute(\context_module::instance($activity->cmid)->id, $url);
+        };
+        $this->assertSame(['resolved' => true, 'duration' => 90, 'mp4url' => ''], $ask(self::VIDEO));
+        $this->assertSame(['resolved' => false, 'duration' => 0, 'mp4url' => ''], $ask(self::OTHER));
+        $this->provide();
+        $this->assertFalse(registry::has_sources());
+        $this->assertSame(['resolved' => false, 'duration' => 0, 'mp4url' => ''], $ask(self::VIDEO));
     }
 
     /**

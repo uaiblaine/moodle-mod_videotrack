@@ -40,7 +40,10 @@ class mod_videotrack_mod_form extends moodleform_mod {
         global $COURSE, $PAGE;
         $mform = $this->_form;
         $PAGE->requires->css(new moodle_url('/mod/videotrack/styles.css'));
-        $PAGE->requires->js_call_amd('mod_videotrack/form', 'init', [(int)$this->context->id]);
+        $PAGE->requires->js_call_amd('mod_videotrack/form', 'init', [
+            (int)$this->context->id,
+            \mod_videotrack\local\videosource\registry::has_sources(),
+        ]);
 
         $mform->addElement('header', 'general', get_string('general', 'form'));
         $mform->addElement('text', 'name', get_string('name', 'moodle'), ['size' => '64']);
