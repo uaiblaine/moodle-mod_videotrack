@@ -1,0 +1,113 @@
+name: Fork CI
+
+# This fork's own gate, started by hand (gh workflow run fork-ci.yml --ref <branch>). ci.yml is upstream's and stays as it is:
+# GitHub runs no push event in this fork, and it covers Moodle 4.5 alone. The steps are upstream's; the legs are the oldest
+# Moodle its CI tools install, the one upstream tests, and the one this fork is used on.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: ${{ matrix.branch }} · PHP ${{ matrix.php }} · ${{ matrix.database }}
+    runs-on: ubuntu-24.04
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 3
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MYSQL_USER: root
+          MYSQL_ALLOW_EMPTY_PASSWORD: "true"
+          MYSQL_CHARACTER_SET_SERVER: utf8mb4
+          MYSQL_COLLATION_SERVER: utf8mb4_unicode_ci
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping" --health-interval 10s --health-timeout 5s --health-retries 3
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {branch: MOODLE_401_STABLE, php: '8.1', database: mariadb}
+          - {branch: MOODLE_403_STABLE, php: '8.2', database: pgsql}
+          - {branch: MOODLE_405_STABLE, php: '8.1', database: pgsql}
+          - {branch: MOODLE_405_STABLE, php: '8.3', database: mariadb}
+          - {branch: MOODLE_503_STABLE, php: '8.4', database: pgsql}
+          - {branch: MOODLE_503_STABLE, php: '8.4', database: mariadb}
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: plugin
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2 2026-12-23
+        with:
+          php-version: ${{ matrix.php }}
+          ini-values: max_input_vars=5000
+          coverage: none
+
+      - name: Initialise moodle-plugin-ci
+        run: |
+          composer create-project -n --no-dev --prefer-dist moodlehq/moodle-plugin-ci ci ^4
+          echo "$PWD/ci/bin" >> "$GITHUB_PATH"
+          echo "$PWD/ci/vendor/bin" >> "$GITHUB_PATH"
+          sudo locale-gen en_AU.UTF-8
+          echo "NVM_DIR=$HOME/.nvm" >> "$GITHUB_ENV"
+
+      - name: Install moodle-plugin-ci
+        run: moodle-plugin-ci install --plugin ./plugin --db-host=127.0.0.1
+        env:
+          DB: ${{ matrix.database }}
+          MOODLE_BRANCH: ${{ matrix.branch }}
+
+      - name: PHP Lint
+        if: ${{ !cancelled() }}
+        run: moodle-plugin-ci phplint
+
+      - name: Moodle Code Checker
+        if: ${{ !cancelled() }}
+        run: moodle-plugin-ci phpcs --max-warnings 0
+
+      - name: Moodle PHPDoc Checker
+        if: ${{ !cancelled() }}
+        run: moodle-plugin-ci phpdoc --max-warnings 0
+
+      - name: Validating
+        if: ${{ !cancelled() }}
+        run: moodle-plugin-ci validate
+
+      - name: Check upgrade savepoints
+        if: ${{ !cancelled() }}
+        run: moodle-plugin-ci savepoints
+
+      - name: Mustache Lint
+        if: ${{ !cancelled() }}
+        run: moodle-plugin-ci mustache
+
+      # The committed builds come from upstream's toolchain, so they are rebuilt here first, as ci.yml does.
+      - name: Lint and build the JavaScript
+        if: ${{ !cancelled() }}
+        run: |
+          source "$NVM_DIR/nvm.sh"
+          cd moodle
+          if [ -d public ]; then ROOT=public/mod/videotrack; else ROOT=mod/videotrack; fi
+          npx grunt amd --root=$ROOT --max-lint-warnings=0
+
+      - name: PHPUnit tests
+        if: ${{ !cancelled() }}
+        run: moodle-plugin-ci phpunit --fail-on-warning
