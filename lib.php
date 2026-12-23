@@ -489,7 +489,16 @@ function videotrack_resolve_subtile_thumb(stdClass $vt, int $cmid): array {
             }
         }
 
-        // 3. Direct external MP4/WebM/HeyGen video served via Moodle's authenticated byte-range preview proxy.
+        // 3. Image of a video source another plugin provides.
+        $sourcethumb = \mod_videotrack\local\videosource\registry::thumbnail_url($url, $cmid);
+        if ($sourcethumb !== '') {
+            return [
+                'thumbtype' => 'image',
+                'thumburl' => $sourcethumb,
+            ];
+        }
+
+        // 4. Direct external MP4/WebM/HeyGen video served via Moodle's authenticated byte-range preview proxy.
         if (videotrack_validate_preview_video_url($url) !== '') {
             $previewurl = (new moodle_url('/mod/videotrack/preview.php', ['id' => $cmid]))->out(false);
             return [
@@ -2129,6 +2138,24 @@ function videotrack_process_video_url($url) {
 }
 
 /**
+ * Stores the duration a video source of another plugin knows, over the one typed in the form.
+ *
+ * @param int $id The videotrack instance ID.
+ * @param stdClass $videotrack The activity instance object.
+ * @param context_module $context Module context.
+ * @return void
+ */
+function videotrack_store_source_duration(int $id, stdClass $videotrack, context_module $context): void {
+    global $DB;
+
+    $duration = \mod_videotrack\local\videosource\registry::duration((string)($videotrack->videourl ?? ''), $context);
+    if ($duration > 0 && (int)($videotrack->manualtime ?? 0) !== $duration) {
+        $videotrack->manualtime = $duration;
+        $DB->set_field('videotrack', 'manualtime', $duration, ['id' => $id]);
+    }
+}
+
+/**
  * Add a new instance of the videotrack activity.
  *
  * @param stdClass $videotrack The activity instance object.
@@ -2180,6 +2207,7 @@ function videotrack_add_instance($videotrack, $mform = null) {
     $id = $DB->insert_record('videotrack', $videotrack);
 
     $context = context_module::instance($videotrack->coursemodule);
+    videotrack_store_source_duration($id, $videotrack, $context);
 
     if (isset($videotrack->video)) {
         file_save_draft_area_files(
@@ -2285,6 +2313,7 @@ function videotrack_update_instance($videotrack, $mform = null) {
     $DB->update_record('videotrack', $videotrack);
 
     $context = context_module::instance($videotrack->coursemodule);
+    videotrack_store_source_duration((int)$videotrack->id, $videotrack, $context);
 
     if (isset($videotrack->video)) {
         file_save_draft_area_files(

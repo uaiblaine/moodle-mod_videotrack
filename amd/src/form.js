@@ -423,8 +423,9 @@ define(['core/str', 'core/ajax', 'core/config'], function(str, ajax, cfg) {
      * Binds automatic video duration detection to the URL field and local video filemanager.
      *
      * @param {Number} [contextId] Course or module context ID for server-assisted HeyGen metadata resolution.
+     * @param {Boolean} [hasSources] Whether other plugins provide video sources, which the server asks for a duration.
      */
-    var initDurationDetector = function(contextId) {
+    var initDurationDetector = function(contextId, hasSources) {
         var resolvedContextId = Number(contextId) || Number(cfg && cfg.contextid) || 0;
         var urlInput = document.getElementById('id_videourl');
         var hInput = document.getElementById('id_manualtime_h');
@@ -568,6 +569,14 @@ define(['core/str', 'core/ajax', 'core/config'], function(str, ajax, cfg) {
                     });
                 } else if (isHeyGenShareUrl(rawUrl)) {
                     probeHeyGenDuration(rawUrl, resolvedContextId, handleResult);
+                } else if (hasSources && /^https?:\/\//i.test(rawUrl)) {
+                    probeHeyGenDuration(rawUrl, resolvedContextId, function(sourceSec) {
+                        if (sourceSec > 0 || token !== probeToken) {
+                            handleResult(sourceSec);
+                            return;
+                        }
+                        probeHtml5Duration(rawUrl, handleResult);
+                    });
                 } else if (/^https?:\/\//i.test(rawUrl)) {
                     probeHtml5Duration(rawUrl, handleResult);
                 } else {
@@ -664,10 +673,11 @@ define(['core/str', 'core/ajax', 'core/config'], function(str, ajax, cfg) {
          * Initializes VideoTrack activity form enhancements.
          *
          * @param {Number} [contextId] Course or module context ID.
+         * @param {Boolean} [hasSources] Whether other plugins provide video sources.
          */
-        init: function(contextId) {
+        init: function(contextId, hasSources) {
             initColorPicker();
-            initDurationDetector(contextId);
+            initDurationDetector(contextId, hasSources);
         }
     };
 });

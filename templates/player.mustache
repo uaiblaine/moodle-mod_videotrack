@@ -25,6 +25,7 @@
         "activityname": "Introduction Video",
         "videourl": "https://example.com/video.mp4",
         "videomimetype": "video/mp4",
+        "sourcemodule": "",
         "isyoutube": false,
         "ytid": "",
         "isgdrive": false,
@@ -305,7 +306,9 @@
                 <div class="vt-video-container vt-html5-container" style="border-radius: 0; overflow: hidden; background: #000; display: flex; align-items: center; justify-content: center; width: 100%; height: var(--vt-h5-h, auto);">
                     {{#isexternalmedia}}
                     <video id="videotrack-player" preload="none" playsinline style="width: 100%; max-height: var(--vt-h5-maxh, 650px); object-fit: contain; display: block;">
+                        {{^sourcemodule}}
                         <source id="vt-video-source" data-external-src="{{videourl}}"{{#videomimetype}} type="{{videomimetype}}"{{/videomimetype}}>
+                        {{/sourcemodule}}
                         {{#hascaptions}}
                         <track id="vt-captions-track" kind="captions" src="{{captionsurl}}" srclang="{{captionslang}}" label="{{#str}}subtitles, mod_videotrack{{/str}}" default>
                         {{/hascaptions}}
@@ -314,7 +317,9 @@
                     {{/isexternalmedia}}
                     {{^isexternalmedia}}
                     <video id="videotrack-player" preload="metadata" playsinline style="width: 100%; max-height: var(--vt-h5-maxh, 650px); object-fit: contain; display: block;">
+                        {{^sourcemodule}}
                         <source src="{{videourl}}"{{#videomimetype}} type="{{videomimetype}}"{{/videomimetype}}>
+                        {{/sourcemodule}}
                         {{#hascaptions}}
                         <track id="vt-captions-track" kind="captions" src="{{captionsurl}}" srclang="{{captionslang}}" label="{{#str}}subtitles, mod_videotrack{{/str}}" default>
                         {{/hascaptions}}
@@ -732,4 +737,30 @@ require(['mod_videotrack/reactions', 'mod_videotrack/controls'], function(reacti
     reactions.init(cmid, isYouTube);
 });
 {{/isgdrive}}
+{{#sourcemodule}}
+require(['jquery'], function($) {
+    // The module of a video source plays the video through the activity's own <video> element (docs/video-sources.md).
+    // It is loaded after the external media notice, since loading it may already reach the provider.
+    var isGated = {{#isexternalmedia}}true{{/isexternalmedia}}{{^isexternalmedia}}false{{/isexternalmedia}};
+    var start = function() {
+        require(['{{sourcemodule}}'], function(source) {
+            var video = document.getElementById('videotrack-player');
+            source.init(video, Number("{{cmid}}") || 0);
+            if (isGated && !$('#vt-resume-overlay').is(':visible')) {
+                var playPromise = video.play();
+                if (playPromise && typeof playPromise.catch === 'function') {
+                    playPromise.catch(function() {
+                        // Browser autoplay restriction fallback; user can click play control.
+                    });
+                }
+            }
+        });
+    };
+    if (isGated && !window.vtExternalMediaAccepted) {
+        document.addEventListener('vt:externalmedialoaded', start, {once: true});
+    } else {
+        start();
+    }
+});
+{{/sourcemodule}}
 {{/js}}
