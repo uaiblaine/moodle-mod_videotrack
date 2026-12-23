@@ -75,6 +75,7 @@ $videourl = videotrack_ensure_fresh_heygen_url($videotrack);
 $isgdrive = videotrack_is_gdrive_url($videourl);
 $ytid = (!$isgdrive && $videourl !== '') ? videotrack_extract_youtube_id($videourl) : '';
 $isyoutube = ($ytid !== '');
+$sourcemodule = \mod_videotrack\local\videosource\registry::player_module($videourl);
 
 $fs = get_file_storage();
 
@@ -205,6 +206,7 @@ $templatecontext = [
     'backtocoursetext' => get_string('backtocourse', 'mod_videotrack'),
     'videourl' => $videourl,
     'videomimetype' => $videomimetype,
+    'sourcemodule' => $sourcemodule,
     'captionsurl' => $captionsurl,
     'captionslang' => substr(current_language(), 0, 2) ?: 'en',
     'hascaptions' => !empty($captionsurl),

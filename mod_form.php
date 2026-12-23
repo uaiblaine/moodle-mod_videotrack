@@ -495,6 +495,8 @@ class mod_videotrack_mod_form extends moodleform_mod {
                     $detectedremote = max(0, (int)($heygenmeta['duration'] ?? 0));
                 } else if (!$manualenabled && videotrack_extract_youtube_id($cleanurl) !== '') {
                     $detectedremote = videotrack_extract_youtube_duration($cleanurl);
+                } else {
+                    $detectedremote = \mod_videotrack\local\videosource\registry::duration($cleanurl, $this->context);
                 }
             }
         }
