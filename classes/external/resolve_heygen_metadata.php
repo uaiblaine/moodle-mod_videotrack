@@ -121,9 +121,10 @@ class resolve_heygen_metadata extends external_api {
             ];
         }
 
+        $sourceduration = \mod_videotrack\local\videosource\registry::duration($cleanurl, $context);
         return [
-            'resolved' => false,
-            'duration' => 0,
+            'resolved' => ($sourceduration > 0),
+            'duration' => $sourceduration,
             'mp4url' => '',
         ];
     }

@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented in this file.
 
+## [Unreleased]
+
+### Video sources from other plugins
+* **Extension point for video sources (Moodle 4.4 or later):** another plugin can register a video source through the hook `\mod_videotrack\hook\video_sources`. The source says which video URLs are its own, plays them through the activity's `<video>` element with an AMD module of its own, and gives the duration and the card image. YouTube, Google Drive, HeyGen and uploaded files work as before, and nothing changes on a site without such a plugin. The guide is [docs/video-sources.md](docs/video-sources.md).
+  * **Backing PHPUnit tests:** `tests/videosource_test.php`
+
+---
+
 ## [1.7.5] - 2026-12-22
 
 ### Player UI & UX Enhancements
