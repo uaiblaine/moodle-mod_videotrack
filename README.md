@@ -6,7 +6,7 @@
 
 ## Key Features
 
-* **Flexible Video Sources:** Supports local MP4/video file uploads as well as external links from **YouTube**, **YouTube Shorts**, **HeyGen** (strict HTTPS host resolution), direct MP4/WebM URLs, and **Google Drive** (with optional manual duration tracking).
+* **Flexible Video Sources:** Supports local MP4/video file uploads as well as external links from **YouTube**, **YouTube Shorts**, **HeyGen** (strict HTTPS host resolution), direct MP4/WebM URLs, and **Google Drive** (with optional manual duration tracking). On Moodle 4.4 or later, other plugins can add video sources of their own ([guide for developers](docs/video-sources.md)).
 * **Three Course Page Display Modes:**
   1. **Standard activity page:** Opens the video player on its own dedicated activity page.
   2. **Card on course page (Popup modal):** Renders a modern video thumbnail card with live progress bar directly on the course page (compatible with standard course formats and `format_tiles`) that opens the player in a responsive modal popup.
